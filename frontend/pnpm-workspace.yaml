@@ -4,6 +4,12 @@ allowBuilds:
   esbuild: true
   msw: true
 
+overrides:
+  # typed-rest-client@2.3.1 (StrykerJS の依存) が qs を 6.15.1 に完全固定しているため、
+  # DoS 系の advisory (GHSA-4mjr-xmp4-gh2g ほか 3 件) が直った版に置き換える。
+  # typed-rest-client が qs の範囲を広げたら削除する
+  qs: 6.17.1
+
 trustPolicy: no-downgrade
 
 trustPolicyIgnoreAfter: 43200
