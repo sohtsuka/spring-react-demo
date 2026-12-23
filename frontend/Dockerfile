@@ -4,11 +4,10 @@ FROM docker.io/library/node:26-alpine AS build
 WORKDIR /build
 ENV CI=true
 
-# packageManager の pnpm を corepack で有効にする
-RUN corepack enable
-
+# Node.js 25 以降は Corepack が同梱されないため、packageManager の固定バージョンを直接導入する。
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN npm install --global "$(node -p 'require(\"./package.json\").packageManager')" \
+    && pnpm install --frozen-lockfile
 
 COPY . .
 RUN pnpm build
