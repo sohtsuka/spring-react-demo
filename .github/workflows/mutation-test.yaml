@@ -92,7 +92,7 @@ jobs:
 
       # 前回結果を再利用し、変更のないコードとテストのミュータントは再実行しない
       - name: Restore incremental result
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: frontend/reports/stryker-incremental.json
           key: stryker-incremental-${{ github.ref_name }}-${{ github.run_id }}
