@@ -3,7 +3,7 @@ name: Container scan
 # 本番構成のコンテナイメージ (compose.prod.yaml) に含まれる OS パッケージなどの
 # 既知の脆弱性を OSV-Scanner で検査する。lockfile の検査は security-scan.yaml が担当する。
 # ベースイメージ (nginx, Temurin, postgres) 側の脆弱性は後から公開されることが多いため、
-# 週次で最新のベースイメージから作り直して検査する。
+# 週次で固定されたベースイメージから作り直し、最新の脆弱性情報で検査する。
 # 結果は SARIF として GitHub の Code scanning (カテゴリ container-<イメージ名>) に登録する。
 # サードパーティの Action は使わず、公式リリースのバイナリをハッシュ検証して実行する。
 
@@ -42,8 +42,7 @@ jobs:
           - name: frontend
             context: frontend
           - name: postgres
-            # compose.prod.yaml と同じイメージ
-            image: docker.io/library/postgres:18.6
+            # compose.prod.yaml からイメージ参照 (タグ + digest) を取得する
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +56,7 @@ jobs:
           echo "${OSV_SCANNER_SHA256}  /tmp/osv-scanner" | sha256sum --check --strict
           chmod +x /tmp/osv-scanner
 
-      # ベースイメージは毎回取り直し、公開済みの修正が反映された状態で検査する
+      # 固定されたベースイメージを取得し、現在のリポジトリ定義で検査する
       - name: Build image
         if: matrix.context
         env:
@@ -66,11 +65,11 @@ jobs:
         run: docker build --pull --tag "scan/${NAME}:latest" "${CONTEXT}"
 
       - name: Pull image
-        if: matrix.image
+        if: matrix.name == 'postgres'
         env:
-          IMAGE: ${{ matrix.image }}
           NAME: ${{ matrix.name }}
         run: |
+          IMAGE=$(docker compose -f compose.prod.yaml config --format json | jq -er '.services.postgres.image')
           docker pull "${IMAGE}"
           docker tag "${IMAGE}" "scan/${NAME}:latest"
 
