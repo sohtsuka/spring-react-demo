@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "devEngines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "packageManager": "pnpm@12.29.0",
   "scripts": {
