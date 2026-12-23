@@ -14,26 +14,31 @@ concurrency:
 jobs:
   renovate:
     permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-      statuses: write
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create Renovate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          # With no owner/repositories input, the token is scoped to this repository.
 
       - name: Run Renovate
         uses: renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e # v46.3.15
         with:
-          # 以下の Read and write が必要
-          # Commit statuses, Contents, Issues, Pull requests
-          # 以下の Read が必要
-          # Dependabot alerts, Secret scanning alerts, Security events
-          token: ${{ secrets.RENOVATE_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           configurationFile: renovate.json
           renovate-version: 43.128.1@sha256:b4befe2e244bea27cf685ee6270478df87020ce61f6dfbd2e3966db2cfdee6b4
         env:
+          # GitHub signs commits made through its API using the App installation token.
+          RENOVATE_PLATFORM_COMMIT: 'enabled'
           # Explicitly target this repository to avoid "No repositories found" in self-hosted mode.
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           # Allow Gradle wrapper execution for lockfile/wrapper artifact updates.
