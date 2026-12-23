@@ -6,7 +6,7 @@
   "devEngines": {
     "node": "26.x"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
