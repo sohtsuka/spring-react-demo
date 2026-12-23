@@ -42,3 +42,5 @@ Recent history uses concise imperative subjects, often with Conventional Commit 
 ## Security & Configuration Tips
 
 Do not commit secrets. Backend dev defaults are in `backend/README.md`; production values must override database credentials, session settings, and password pepper. Dependency vulnerabilities are scanned by the `Security scan` workflow (OSV-Scanner over the lockfiles); run `osv-scanner scan source -r .` to check locally. Production container images are scanned weekly by the `Container scan` workflow (`osv-scanner scan image`).
+
+- Pin Dockerfile base images and Compose service images using `tag@sha256:<multi-platform manifest/index digest>`. Preserve the readable tag and use the registry's manifest digest rather than a platform-specific image ID. Renovate manages both tag and digest updates with the Docker datasource's strict 7-day minimum release age; for Docker Hub, this is based on the tag's last pushed timestamp. Do not bypass the wait merely to refresh a digest. Container scanning must use the image reference from `compose.prod.yaml` for PostgreSQL rather than maintaining a separate tag or digest.
