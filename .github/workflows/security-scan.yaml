@@ -59,7 +59,7 @@ jobs:
           test -s osv-scanner.sarif
 
       - name: Upload SARIF to Code scanning
-        uses: github/codeql-action/upload-sarif@95e58e9a2cdfd71adc6e0353d5c52f41a045d225 # v4.35.2
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: osv-scanner.sarif
           category: osv-scanner
