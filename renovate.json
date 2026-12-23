@@ -68,7 +68,7 @@
       "groupSlug": "postgres-images"
     },
     {
-      "description": "Keep Temurin on approved Java 25 LTS; change only after an explicit LTS-major upgrade request and official support check.",
+      "description": "Keep detailed Temurin Java 25 LTS tags, including out-of-band releases and build revisions; preserve JDK/JRE compatibility.",
       "matchDatasources": [
         "docker"
       ],
@@ -77,7 +77,8 @@
         "library/eclipse-temurin",
         "docker.io/library/eclipse-temurin"
       ],
-      "allowedVersions": "/^25([.-]|$)/"
+      "allowedVersions": "/^25\\.\\d+\\.\\d+(?:\\.\\d+)?_\\d+-(?:jdk|jre)$/",
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?_(?<revision>\\d+)-(?<compatibility>jdk|jre)$"
     },
     {
       "description": "Keep Node.js on approved Node.js 26 LTS; change only after an explicit LTS-major upgrade request and official support check.",

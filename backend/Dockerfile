@@ -1,7 +1,7 @@
 # 本番構成の API イメージ。
 # ビルド → 実行を分け、実行イメージには JRE と jar だけを置く。
 
-FROM docker.io/library/eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS build
+FROM docker.io/library/eclipse-temurin:25.0.5.1_2-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS build
 WORKDIR /build
 
 # 依存の解決結果をレイヤーキャッシュに残すため、まずビルド定義だけを入れる
@@ -16,7 +16,7 @@ COPY src src
 RUN ./gradlew --no-daemon --console=plain bootJar -x test \
     && cp build/libs/*.jar /build/app.jar
 
-FROM docker.io/library/eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
+FROM docker.io/library/eclipse-temurin:25.0.5.1_2-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
 WORKDIR /app
 
 # root では動かさない
