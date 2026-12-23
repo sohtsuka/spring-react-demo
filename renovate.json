@@ -77,8 +77,9 @@
         "library/eclipse-temurin",
         "docker.io/library/eclipse-temurin"
       ],
-      "allowedVersions": "/^25\\.\\d+\\.\\d+(?:\\.\\d+)?_\\d+-(?:jdk|jre)$/",
-      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?_(?<revision>\\d+)-(?<compatibility>jdk|jre)$"
+      "allowedVersions": "/^25\\.\\d+\\.\\d+(?:\\.\\d+)?_\\d+$/",
+      "versioning": "loose",
+      "versionCompatibility": "^(?<version>\\d+\\.\\d+\\.\\d+(?:\\.\\d+)?_\\d+)(?<compatibility>-jdk|-jre)$"
     },
     {
       "description": "Keep Node.js on approved Node.js 26 LTS; change only after an explicit LTS-major upgrade request and official support check.",
