@@ -35,6 +35,7 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
           configurationFile: renovate.json
+          # Keep the configuration validator on this exact Renovate version.
           renovate-version: 45.32.4@sha256:0b350dc8bb728f27359c99cc414e8b44e3b99283afbd707596a3c4b011fd6722
         env:
           # GitHub signs commits made through its API using the App installation token.
