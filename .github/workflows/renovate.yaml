@@ -32,7 +32,7 @@ jobs:
           # Dependabot alerts, Secret scanning alerts, Security events
           token: ${{ secrets.RENOVATE_TOKEN }}
           configurationFile: renovate.json
-          renovate-version: 43.128.1@sha256:b4befe2e244bea27cf685ee6270478df87020ce61f6dfbd2e3966db2cfdee6b4
+          renovate-version: 44.259.0@sha256:63bec0c6e61553bf30c623f4ebe7e6ae087118c050288f9d47f9a6ab0f8f9bfe
         env:
           # Explicitly target this repository to avoid "No repositories found" in self-hosted mode.
           RENOVATE_REPOSITORIES: ${{ github.repository }}
