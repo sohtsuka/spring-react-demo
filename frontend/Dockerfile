@@ -6,7 +6,7 @@ ENV CI=true
 
 # Node.js 25 以降は Corepack が同梱されないため、packageManager の固定バージョンを直接導入する。
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN npm install --global "$(node -p 'require(\"./package.json\").packageManager')" \
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')" \
     && pnpm install --frozen-lockfile
 
 COPY . .
