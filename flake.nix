@@ -1,7 +1,7 @@
 {
   description = "Spring+React Codebase";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs = { nixpkgs, ... }:
     let
@@ -14,7 +14,7 @@
             # git
             gradle_9
             jdk25
-            nodejs-slim_24
+            nodejs-slim_26
             pnpm_12
             postgresql_18
             devcontainer
