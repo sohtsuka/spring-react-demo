@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # Renovate 43.128.1 requires Node.js ^24.11.0; this is a tooling-only runtime.
-          node-version: '24'
+          # Renovate 45.32.4 supports Node.js ^24.22.3 or ^26.13.1.
+          node-version: '26'
       - name: Validate using the deployed Renovate version
-        run: npx --yes --package=renovate@43.128.1 renovate-config-validator renovate.json
+        run: npx --yes --package=renovate@45.32.4 renovate-config-validator renovate.json

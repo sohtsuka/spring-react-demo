@@ -31,11 +31,12 @@ jobs:
           # With no owner/repositories input, the token is scoped to this repository.
 
       - name: Run Renovate
-        uses: renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e # v46.3.15
+        uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
         with:
           token: ${{ steps.app-token.outputs.token }}
           configurationFile: renovate.json
-          renovate-version: 43.128.1@sha256:b4befe2e244bea27cf685ee6270478df87020ce61f6dfbd2e3966db2cfdee6b4
+          # Keep the configuration validator on this exact Renovate version.
+          renovate-version: 45.32.4@sha256:0b350dc8bb728f27359c99cc414e8b44e3b99283afbd707596a3c4b011fd6722
         env:
           # GitHub signs commits made through its API using the App installation token.
           RENOVATE_PLATFORM_COMMIT: 'enabled'
