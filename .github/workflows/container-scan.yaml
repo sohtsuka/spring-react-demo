@@ -2,7 +2,7 @@ name: Container scan
 
 # 本番構成のコンテナイメージ (compose.prod.yaml) に含まれる OS パッケージなどの
 # 既知の脆弱性を OSV-Scanner で検査する。lockfile の検査は security-scan.yaml が担当する。
-# ベースイメージ (nginx, Temurin, postgres) 側の脆弱性は後から公開されることが多いため、
+# ベースイメージ (nginx, Distroless, postgres) 側の脆弱性は後から公開されることが多いため、
 # 週次で固定されたベースイメージから作り直し、最新の脆弱性情報で検査する。
 # 結果は SARIF として GitHub の Code scanning (カテゴリ container-<イメージ名>) に登録する。
 # サードパーティの Action は使わず、公式リリースのバイナリをハッシュ検証して実行する。
@@ -94,3 +94,20 @@ jobs:
         with:
           sarif_file: image.sarif
           category: container-${{ matrix.name }}
+
+      # スキャンした実行イメージそのものを Compose で起動し、シェルなしの
+      # ヘルスチェックと PostgreSQL を含む起動が成功することを確認する。
+      - name: Smoke test backend runtime
+        if: matrix.name == 'backend'
+        run: |
+          trap 'docker compose -f compose.prod.yaml down -v' EXIT
+          if ! docker compose -f compose.prod.yaml -f - up -d --no-build --wait --wait-timeout 180 backend <<'YAML'
+          services:
+            backend:
+              image: scan/backend:latest
+              pull_policy: never
+          YAML
+          then
+            docker compose -f compose.prod.yaml logs backend postgres
+            exit 1
+          fi

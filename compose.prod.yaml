@@ -53,7 +53,8 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      # Distroless にはシェルがないため、Java で TCP 接続を確認する。
+      test: ["CMD", "/usr/bin/java", "-Xmx16m", "-cp", "/app/healthcheck", "HealthCheck"]
       interval: 5s
       timeout: 5s
       retries: 20
