@@ -111,3 +111,133 @@ jobs:
             docker compose -f compose.prod.yaml logs backend postgres
             exit 1
           fi
+
+  # OSV のバージョン照合は維持し、公式 PostgreSQL 内の gosu のみを
+  # シンボルレベルで追加検査する。結果は Dismiss の判断材料であり、
+  # OSV の警告を自動で除外するものではない。
+  gosu-scan:
+    name: gosu binary scan (linux/${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    env:
+      GO_VERSION: '1.26.12'
+      GO_SHA256: 625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f
+      GOVULNCHECK_VERSION: v1.11.0
+      GOVULNCHECK_SUM: h1:iRXbH7VKDQgmgSut6EX60AYCaBK9i5DWWe7jpwj7QWw=
+      GOVULNCHECK_MOD_SUM: h1:deI1+msYNevCuipdZeBMI1N1btUfe3d0Oj4pxrdkSQ8=
+      # バージョンを固定した Go で、Go の公開チェックサム DB による検証を必須にする。
+      GOTOOLCHAIN: local
+      GOENV: 'off'
+      GOSUMDB: sum.golang.org
+      GOPROXY: https://proxy.golang.org
+      GOPRIVATE: ''
+      GONOSUMDB: ''
+      GONOPROXY: ''
+      GOWORK: 'off'
+      CGO_ENABLED: '0'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned govulncheck
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/go.tar.gz" \
+            "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz"
+          echo "${GO_SHA256}  $RUNNER_TEMP/go.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/go/bin:$PATH"
+          export GOBIN="$RUNNER_TEMP/govulncheck-bin"
+          cd "$RUNNER_TEMP"
+          go version
+          go mod download -json "golang.org/x/vuln@${GOVULNCHECK_VERSION}" \
+            | jq -e --arg sum "$GOVULNCHECK_SUM" --arg mod "$GOVULNCHECK_MOD_SUM" \
+                '.Sum == $sum and .GoModSum == $mod'
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+          echo "$GOBIN" >> "$GITHUB_PATH"
+
+      - name: Extract gosu without running the container
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p gosu-report
+          IMAGE=$(docker compose -f compose.prod.yaml config --format json | jq -er '.services.postgres.image')
+          docker buildx imagetools inspect --raw "$IMAGE" > gosu-report/image-index.json
+          MANIFEST=$(jq -er --arg arch "$ARCH" \
+            '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch)]
+             | if length == 1 then .[0].digest else error("Expected one platform manifest") end' \
+            gosu-report/image-index.json)
+          PLATFORM_IMAGE="${IMAGE%@*}@$MANIFEST"
+          docker pull --platform "linux/$ARCH" "$PLATFORM_IMAGE"
+          docker image inspect "$PLATFORM_IMAGE" --format '{{.Os}}/{{.Architecture}}' \
+            | grep -Fx "linux/$ARCH"
+          cid=$(docker create --platform "linux/$ARCH" "$PLATFORM_IMAGE")
+          trap 'docker rm -v "$cid" >/dev/null' EXIT
+          docker cp "$cid:/usr/local/bin/gosu" "$RUNNER_TEMP/gosu"
+          chmod a-x "$RUNNER_TEMP/gosu"
+          test -s "$RUNNER_TEMP/gosu"
+          {
+            printf 'Image: %s\nPlatform: linux/%s\nManifest: %s\nPath: /usr/local/bin/gosu\n' "$IMAGE" "$ARCH" "$MANIFEST"
+            sha256sum "$RUNNER_TEMP/gosu"
+            go version -m "$RUNNER_TEMP/gosu"
+          } | tee gosu-report/binary.txt
+          grep -F $'mod\tgithub.com/tianon/gosu\t' gosu-report/binary.txt
+          grep -F "GOARCH=$ARCH" gosu-report/binary.txt
+          grep -F "GOOS=linux" gosu-report/binary.txt
+
+      - name: Scan gosu binary
+        run: |
+          # シンボルが抽出できない場合、govulncheck はモジュールレベルの
+          # 保守的な判定にフォールバックするため、判定不能として扱う。
+          govulncheck -mode=extract "$RUNNER_TEMP/gosu" > gosu-report/gosu-symbols.json
+          jq -e -s 'length == 2 and .[0].name == "govulncheck-extract"
+            and .[0].version == "0.1.0"
+            and .[1].main.Path == "github.com/tianon/gosu"
+            and (.[1].pkgSymbols | length > 0)
+          ' gosu-report/gosu-symbols.json
+          # JSON は脆弱なシンボルが見つかっても 0 を返すので、
+          # 同じ結果を text に変換して終了コードを判定する。
+          govulncheck -mode=binary -scan=symbol -format=json "$RUNNER_TEMP/gosu" \
+            > gosu-report/govulncheck.json
+          jq -e -s --arg version "$GOVULNCHECK_VERSION" '
+            any(.[]; .config.scan_mode == "binary" and .config.scan_level == "symbol"
+              and .config.scanner_version == $version and .config.db_last_modified != null)
+            and any(.[]; .progress.message == "Checking the binary against the vulnerabilities...")
+          ' gosu-report/govulncheck.json
+          set +e
+          govulncheck -mode=convert -show=version,verbose < gosu-report/govulncheck.json \
+            > gosu-report/govulncheck.txt
+          status=$?
+          set -e
+          cat gosu-report/govulncheck.txt
+          {
+            echo '### gosu binary scan'
+            echo 'This is symbol-level evidence only. OSV alerts still require individual review.'
+            echo '~~~text'
+            cat gosu-report/binary.txt gosu-report/govulncheck.txt
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$status" in
+            0) ;;
+            3) echo "::error::govulncheck detected vulnerable symbols"; exit 3 ;;
+            *) echo "::error::govulncheck failed with exit code $status"; exit "$status" ;;
+          esac
+
+      - name: Upload gosu scan evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gosu-scan-linux-${{ matrix.arch }}
+          path: gosu-report/
+          if-no-files-found: warn
