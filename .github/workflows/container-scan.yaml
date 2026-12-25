@@ -198,6 +198,14 @@ jobs:
 
       - name: Scan gosu binary
         run: |
+          # シンボルが抽出できない場合、govulncheck はモジュールレベルの
+          # 保守的な判定にフォールバックするため、判定不能として扱う。
+          govulncheck -mode=extract "$RUNNER_TEMP/gosu" > gosu-report/gosu-symbols.json
+          jq -e -s 'length == 2 and .[0].name == "govulncheck-extract"
+            and .[0].version == "0.1.0"
+            and .[1].main.Path == "github.com/tianon/gosu"
+            and (.[1].pkgSymbols | length > 0)
+          ' gosu-report/gosu-symbols.json
           # JSON は脆弱なシンボルが見つかっても 0 を返すので、
           # 同じ結果を text に変換して終了コードを判定する。
           govulncheck -mode=binary -scan=symbol -format=json "$RUNNER_TEMP/gosu" \
@@ -205,7 +213,7 @@ jobs:
           jq -e -s --arg version "$GOVULNCHECK_VERSION" '
             any(.[]; .config.scan_mode == "binary" and .config.scan_level == "symbol"
               and .config.scanner_version == $version and .config.db_last_modified != null)
-            and any(.[]; (.sbom.modules // []) | any(.path == "stdlib"))
+            and any(.[]; .progress.message == "Checking the binary against the vulnerabilities...")
           ' gosu-report/govulncheck.json
           set +e
           govulncheck -mode=convert -show=version,verbose < gosu-report/govulncheck.json \
