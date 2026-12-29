@@ -21,7 +21,7 @@ name: prod-check
 
 services:
   postgres:
-    image: docker.io/library/postgres:19.0
+    image: docker.io/library/postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     environment:
       POSTGRES_DB: appdb
       POSTGRES_USER: appuser
@@ -53,7 +53,8 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      # Distroless にはシェルがないため、Java で TCP 接続を確認する。
+      test: ["CMD", "/usr/bin/java", "-Xmx16m", "-cp", "/app/healthcheck", "HealthCheck"]
       interval: 5s
       timeout: 5s
       retries: 20

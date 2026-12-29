@@ -14,26 +14,32 @@ concurrency:
 jobs:
   renovate:
     permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-      statuses: write
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create Renovate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          # With no owner/repositories input, the token is scoped to this repository.
 
       - name: Run Renovate
-        uses: renovatebot/github-action@3633cede7d4d4598438e654eac4a695e46004420 # v46.1.7
+        uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         with:
-          # 以下の Read and write が必要
-          # Commit statuses, Contents, Issues, Pull requests
-          # 以下の Read が必要
-          # Dependabot alerts, Secret scanning alerts, Security events
-          token: ${{ secrets.RENOVATE_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           configurationFile: renovate.json
-          renovate-version: 43.128.1@sha256:b4befe2e244bea27cf685ee6270478df87020ce61f6dfbd2e3966db2cfdee6b4
+          # Keep the configuration validator on this exact Renovate version.
+          renovate-version: 45.32.4@sha256:0b350dc8bb728f27359c99cc414e8b44e3b99283afbd707596a3c4b011fd6722
         env:
+          # GitHub signs commits made through its API using the App installation token.
+          RENOVATE_PLATFORM_COMMIT: 'enabled'
           # Explicitly target this repository to avoid "No repositories found" in self-hosted mode.
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           # Allow Gradle wrapper execution for lockfile/wrapper artifact updates.
