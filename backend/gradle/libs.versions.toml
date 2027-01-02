@@ -2,7 +2,7 @@
 springBoot = "4.2.1"
 dependencyManagement = "1.1.7"
 mybatisSpringBoot = "4.1.0"
-bucket4j = "8.23.0"
+bucket4j = "8.24.0"
 bouncyCastle = "1.87"
 testcontainers = "2.0.5"
 jacoco = "0.8.16"
